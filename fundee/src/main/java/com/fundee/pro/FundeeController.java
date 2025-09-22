@@ -40,7 +40,6 @@ public class FundeeController {
 		return "menu";
 	}
 	
-	
 	@RequestMapping(value = "/created.do" , method = RequestMethod.GET)	
 	public String Fundee(HttpServletRequest req) throws Exception {
 		return "posts_created";
@@ -49,7 +48,10 @@ public class FundeeController {
 
 	// 상품 등록 처리
 	@RequestMapping(value = "/created_ok.do", method = RequestMethod.POST)
-	public String created_ok(FundeeDTO dto, @RequestParam(value = "upload", required = false) MultipartFile mf,
+	public String created_ok(FundeeDTO dto, 
+			@RequestParam(value = "upload", required = false) MultipartFile mf,
+			//상세 이미지 업로드 파일 매개변수 추가-25.09.22
+			@RequestParam(value = "detailupload", required = false) MultipartFile detailMf,
 	        HttpServletRequest request) throws Exception {
 
 		//상품등록시 목표금액과 현재모금액에 초기값이 필요하기때문에 1번 메소드가 필요함
@@ -82,19 +84,42 @@ public class FundeeController {
 	        throw new IllegalArgumentException("상품 제목은 필수 입력 항목입니다.");
 	    }
 	    
-	    
-	    // 파일 업로드 메소드
+	    // 파일 저장 경로 설정 및 디렉토리 생성
 	    String root = request.getSession().getServletContext().getRealPath("/");
 	    String savePath = root + "resources" + File.separator + "uploads";
-
+	    
+	    // 디렉토리 존재 확인 및 생성
+	    File uploadDir = new File(savePath);
+	    if (!uploadDir.exists()) {
+	        uploadDir.mkdirs();
+	    }
+	    
+	    // 상품 목록 이미지 파일 업로드 메소드
 	    if (mf != null && !mf.isEmpty()) {
-	        File saveFile = new File(savePath, mf.getOriginalFilename());
+	        String originalFileName = mf.getOriginalFilename();
+	        ///webapp/resources/uploads/1727024567890_상품이미지.jpg식으로 저장해야함(중복 방지)
+	        String saveFileName = System.currentTimeMillis() + "_" + originalFileName;
+	        File saveFile = new File(savePath, saveFileName);
+	       //메모리에 임시 저장된 업로드 파일을 실제 서버 디스크에 저장(Spring의 MultipartFile기능)
 	        mf.transferTo(saveFile);
-	        dto.setImageFile(mf.getOriginalFilename());
+	        dto.setImageFile(saveFileName);
 	    } else {
 	        dto.setImageFile(""); // 파일이 없는 경우 빈 문자열로 설정
 	    }
-
+	    
+	    //상세페이지 이미지 업로드 메소드-25.09.22
+	    if (detailMf != null && !detailMf.isEmpty()) {
+            String originalFileName = detailMf.getOriginalFilename();
+            //파일명 중복방지를 위한 코딩(detail_1727024567890_상품상세이미지.jpg 식으로 올려야함)
+            String saveFileName = "detail_" + System.currentTimeMillis() + "_" + originalFileName;
+            ///webapp/resources/uploads/detail_1727024567890_상품상세이미지.jpg uploads폴더 안에 만들어짐
+            File saveFile = new File(savePath, saveFileName);
+            detailMf.transferTo(saveFile);
+            dto.setDetailImageFile(saveFileName);
+        } else {
+            dto.setDetailImageFile("");
+        }
+	    	    	 
 	    // DTO를 사용하여 데이터베이스에 데이터 삽입
 	    fundeeDAO.insertData(dto);
 
@@ -155,7 +180,6 @@ public class FundeeController {
 		
 		// 모델에 데이터 추가
 		if (dto != null) {
-			fundeeDAO.updateHitCount(postsNum);
 			mav.addObject("dto", dto);
 			mav.setViewName("posts_article");
 		} else {
@@ -177,7 +201,11 @@ public class FundeeController {
 	
 	// 수정 처리
 	@RequestMapping(value = "/updated_ok.do", method = RequestMethod.POST)
-	public String updated_ok(FundeeDTO dto, @RequestParam(value = "upload", required = false) MultipartFile mf, HttpServletRequest request) throws Exception {
+	public String updated_ok(FundeeDTO dto, 
+			@RequestParam(value = "upload", required = false) MultipartFile mf,
+			//상세 이미지 업로드 파일 매개변수 추가-25.09.22
+			@RequestParam(value = "detailupload", required = false) MultipartFile detailMf,
+			HttpServletRequest request) throws Exception {
 
 	    // 1. 목표 금액과 현재 모금액 필드 처리
         String goalAmountStr = request.getParameter("goalAmount");
@@ -203,20 +231,15 @@ public class FundeeController {
         dto.setGoalAmount(goalAmount);
         dto.setCurrentAmount(currentAmount);
 		
-		
 		//파일 수정 시 필요한 메소드
 	    String root = request.getSession().getServletContext().getRealPath("/");
 	    String savePath = root + "resources" + File.separator + "uploads";
 
+	    // 상품 목록 이미지 파일 수정 처리
 	    if (mf != null && !mf.isEmpty()) {
-	        // 기존 파일 삭제
+	        // 기존 파일 삭제 (개선된 방식)
 	        String existingImageFile = request.getParameter("existingImageFile");
-	        if (existingImageFile != null && !existingImageFile.isEmpty()) {
-	            File oldFile = new File(savePath, existingImageFile);
-	            if (oldFile.exists()) {
-	                oldFile.delete();
-	            }
-	        }
+	        deleteFileIfExists(savePath, existingImageFile);
 
 	        // 새로운 파일 저장
 	        String originalFileName = mf.getOriginalFilename();
@@ -228,6 +251,23 @@ public class FundeeController {
 	        // 새로운 파일이 없으면 기존 파일명 유지
 	        dto.setImageFile(request.getParameter("existingImageFile"));
 	    }
+	    
+	    // 상세 이미지 파일 수정 처리
+	    if (detailMf != null && !detailMf.isEmpty()) {
+	        // 기존 상세 이미지 파일 삭제 (개선된 방식)
+	        String existingDetailImageFile = request.getParameter("existingDetailImageFile");
+	        deleteFileIfExists(savePath, existingDetailImageFile);
+	        
+	        // 새로운 상세 페이지 이미지 저장-25.09.22
+	        String originalFileName = detailMf.getOriginalFilename();
+	        String saveFileName = "detail_" + System.currentTimeMillis() + "_" + originalFileName;
+	        File saveFile = new File(savePath, saveFileName);
+	        detailMf.transferTo(saveFile);
+	        dto.setDetailImageFile(saveFileName);
+	    } else {
+	        // 새로운 파일이 없으면 기존 파일명 유지
+	        dto.setDetailImageFile(request.getParameter("existingDetailImageFile"));
+	    }
 
 	    fundeeDAO.updateData(dto);
 
@@ -238,15 +278,20 @@ public class FundeeController {
 	@RequestMapping(value = "/deleted.do", method = RequestMethod.GET)
 	public String deleted(@RequestParam int postsNum, HttpServletRequest request) throws Exception {
 	    
-	    // 파일도 함께 삭제
+		String root = request.getSession().getServletContext().getRealPath("/");
+	    String savePath = root + "resources" + File.separator + "uploads";
+		
+	    // 삭제할 파일 정보 조회
 	    FundeeDTO dto = fundeeDAO.getReadData(postsNum);
+	    
+	    // 상품 목록 이미지 파일 삭제 (개선된 방식)
 	    if (dto != null && dto.getImageFile() != null && !dto.getImageFile().isEmpty()) {
-	        String root = request.getSession().getServletContext().getRealPath("/");
-	        String savePath = root + "resources" + File.separator + "uploads";
-	        File file = new File(savePath, dto.getImageFile());
-	        if (file.exists()) {
-	            file.delete();
-	        }
+	        deleteFileIfExists(savePath, dto.getImageFile());
+	    }
+	    
+	    // 상세이미지 파일도 함께 삭제-25.09.22 (개선된 방식)
+	    if (dto != null && dto.getDetailImageFile() != null && !dto.getDetailImageFile().isEmpty()) {
+	        deleteFileIfExists(savePath, dto.getDetailImageFile());
 	    }
 	    
 	    fundeeDAO.deleteData(postsNum);
@@ -254,34 +299,44 @@ public class FundeeController {
 	    return "redirect:/posts_list.do";
 	}
 	
+	// 개선된 deleted_ok.action 메소드 - 파일 삭제 로직 추가
 	@RequestMapping(value = "/deleted_ok.action", method = RequestMethod.GET)
-	public String deleted_ok(@RequestParam int postsNum) throws Exception {
+	public String deleted_ok(@RequestParam int postsNum, HttpServletRequest request) throws Exception {
+		
+		String root = request.getSession().getServletContext().getRealPath("/");
+	    String savePath = root + "resources" + File.separator + "uploads";
+	    
+	    // 삭제할 파일 정보 조회 (deleted.do와 동일한 로직)
+	    FundeeDTO dto = fundeeDAO.getReadData(postsNum);
+	    
+	    // 상품 목록 이미지 파일 삭제
+	    if (dto != null && dto.getImageFile() != null && !dto.getImageFile().isEmpty()) {
+	        deleteFileIfExists(savePath, dto.getImageFile());
+	    }
+	    
+	    // 상세이미지 파일도 함께 삭제
+	    if (dto != null && dto.getDetailImageFile() != null && !dto.getDetailImageFile().isEmpty()) {
+	        deleteFileIfExists(savePath, dto.getDetailImageFile());
+	    }
 		
 		fundeeDAO.deleteData(postsNum);
 		
 		return "redirect:/posts_list.do";
 	}
 	
-	// 구매 폼으로 이동
-	@RequestMapping(value = "/buyForm.do", method = RequestMethod.GET)
-	public ModelAndView buyForm(@RequestParam int postsNum) throws Exception {
-	    
-	    ModelAndView mav = new ModelAndView();
-	    
-	    // 상품 상세 데이터 가져오기
-	    FundeeDTO dto = fundeeDAO.getReadData(postsNum);
-	    
-	    // 모델에 데이터 추가
-	    if (dto != null) {
-	        mav.addObject("dto", dto);
-	        mav.setViewName("buyForm");
-	    } else {
-	        // 게시물이 없을 경우 처리 (예: 리스트 페이지로 리다이렉트)
-	        mav.setViewName("redirect:/posts_list.do");
+	// 파일 삭제 유틸리티 메소드 (예외 처리 및 로깅 개선- 파일 삭제 코딩이 반복되기 때문에 만듦)
+	private void deleteFileIfExists(String savePath, String fileName) {
+	    if (fileName != null && !fileName.isEmpty()) {
+	        File file = new File(savePath, fileName);
+	        if (file.exists() && file.canWrite()) {
+	            try {
+	                if (!file.delete()) {
+	                    System.out.println("파일 삭제 실패: " + file.getAbsolutePath());
+	                }
+	            } catch (SecurityException e) {
+	                System.out.println("파일 삭제 권한 없음: " + e.getMessage());
+	            }
+	        }
 	    }
-	    
-	    return mav;
 	}
-	
-	
 }

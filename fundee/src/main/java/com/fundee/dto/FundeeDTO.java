@@ -1,9 +1,6 @@
 package com.fundee.dto;
-
 import java.util.Date;
-
 import org.springframework.web.multipart.MultipartFile;
-
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
@@ -29,4 +26,7 @@ public class FundeeDTO {
     private MultipartFile upload; // 파일 자체를 담을 변수
     private String imageFile;     // 파일명을 담을 변수
     
+    // 상세페이지 이미지 파일 변수 추가-25.09.22
+    private MultipartFile detailupload; // 상세페이지 이미지 파일
+    private String detailImageFile;    // 상세페이지 이미지 파일명
 }

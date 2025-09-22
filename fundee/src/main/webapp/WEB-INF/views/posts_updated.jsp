@@ -245,18 +245,32 @@ window.onload = function() {
 	</div>
 	
 	 <!-- 파일 업로드 필드 추가 -->
-    <div class="posts_updated_bottomLine">
-        <dl>
-            <dt>파일 수정</dt>
-            <dd>
-                <c:if test="${not empty dto.imageFile}">
-                    <p>현재 파일: ${dto.imageFile}</p>
-                </c:if>
-                <input type="file" name="upload" class="boxTF" accept="image/*" />
-                <p style="font-size: 12px; color: #666;">새 파일을 선택하지 않으면 기존 파일이 유지됩니다.</p>
-            </dd>
-        </dl>
-    </div>
+	    <div class="posts_updated_bottomLine">
+	        <dl>
+	            <dt>목록 이미지 수정</dt>
+	            <dd>
+	                <c:if test="${not empty dto.imageFile}">
+	                    <p>현재 파일: ${dto.imageFile}</p>
+	                </c:if>
+	                <input type="file" name="upload" class="boxTF" accept="image/*" />
+	                <p style="font-size: 12px; color: #666;">새 파일을 선택하지 않으면 기존 파일이 유지됩니다.</p>
+	            </dd>
+	        </dl>
+	    </div>
+    <!-- 파일 업로드 필드 추가 - 25.09.22-->
+	    <div class="posts_updated_bottomLine">
+	        <dl>
+	            <dt>상세 이미지 수정</dt>
+	            <dd>
+	                <c:if test="${not empty dto.detailImageFile}">
+	                    <p>현재 파일: ${dto.detailImageFile}</p>
+	                </c:if>
+	                <input type="file" name="detailupload" class="boxTF" accept="image/*" />
+	                <p style="font-size: 12px; color: #666;">새 파일을 선택하지 않으면 기존 파일이 유지됩니다.</p>
+	            </dd>
+	        </dl>
+	    </div>
+    
 	
 	<div id="posts_created_footer">
 		<input type="button" value=" 수정하기 " class="btn2" 

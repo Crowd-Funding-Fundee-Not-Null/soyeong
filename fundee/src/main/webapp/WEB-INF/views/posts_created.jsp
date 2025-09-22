@@ -94,7 +94,16 @@
 			        </dd>
 			    </dl>
 			</div>
-		
+			
+				<div class="posts_created_noLine">
+				<dl>
+					<dt>상세 첨부 파일</dt>
+					<dd>
+						<input type="file" name="detailupload" class="boxTF" accept="image/*" />
+					</dd>
+				</dl>
+			</div>			
+	
 		<div class="posts_created_bottomLine">
 			<dl>
 				<dt>작 성 자</dt>

@@ -326,16 +326,19 @@ body {
   <section class="food_section layout_padding">
     <div class="container-fluid">
       <div class="product-container">
-        <div class="product-image-section">
-            <c:choose>
-                <c:when test="${not empty dto.imageFile}">
-                    <img src="<%=cp%>/resources/uploads/${dto.imageFile}" alt="상품 대표 이미지">
-                </c:when>
-                <c:otherwise>
-                    <img src="<%=cp%>/resources/images/no_image.jpg" alt="이미지 없음">
-                </c:otherwise>
-            </c:choose>
-        </div>
+	        <div class="product-image-section">
+	    <c:choose>
+	        <c:when test="${not empty dto.detailImageFile}">
+	            <img src="<%=cp%>/resources/uploads/${dto.detailImageFile}" alt="상품 상세 이미지">
+	        </c:when>
+	        <c:when test="${not empty dto.imageFile}">
+	            <img src="<%=cp%>/resources/uploads/${dto.imageFile}" alt="상품 대표 이미지">
+	        </c:when>
+	        <c:otherwise>
+	            <img src="<%=cp%>/resources/images/no_image.jpg" alt="이미지 없음">
+	        </c:otherwise>
+	    </c:choose>
+	</div>
 
         <div class="product-info-section">
             
